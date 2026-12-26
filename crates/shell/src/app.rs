@@ -100,6 +100,8 @@ const GIVE_BACK: u32 = 3;
 const CODE: Duration = Duration::from_secs(45);
 /// How often to look for a new version, in milliseconds.
 const LOOK: u64 = 6 * 60 * 60_000;
+/// A new version that cannot be put in place now gets another chance after this.
+const LATER: u64 = 10 * 60_000;
 
 /// What must be written to disk.
 #[derive(Default)]
@@ -1080,10 +1082,9 @@ impl App {
     /// Everything about how it looks: language, colours, motion.
     pub fn look(&mut self) {
         let (cfg, sys) = (&self.st.cfg, self.st.look);
-        smooth_core::i18n::set_polish(match cfg.general.language {
-            Lang::Auto => sys.polish,
-            Lang::En => false,
-            Lang::Pl => true,
+        smooth_core::i18n::set_language(match cfg.general.language {
+            Lang::Auto => sys.language,
+            lang => lang,
         });
         let dark = match cfg.look.theme {
             Theme::Dark => true,
@@ -1878,6 +1879,13 @@ impl App {
             crate::update::look(&self.link);
         }
     }
+    pub fn update(&mut self) {
+        if let (Some(r), false) = (self.st.update.newer().cloned(), self.st.update.busy()) {
+            self.st.update.stage = Stage::Fetching(0.0);
+            self.dirty |= topic::UPDATE;
+            crate::update::fetch(&self.link, r, self.run.trial);
+        }
+    }
     fn newest(&mut self, a: Answer) {
         let u = &mut self.st.update;
         if u.busy() {
@@ -1899,6 +1907,16 @@ impl App {
         // Told once for each version, and not while somebody wants quiet. A later look tells it then.
         let Some(v) = self.st.update.newer().map(|r| r.version) else { return };
         let looking = asked || matches!(self.panel(), Some(What::Update));
+        let g = &self.st.cfg.general;
+        if !looking && g.updates && g.install_updates && !self.run.trial && self.memory.trusts(v) {
+            // The bar is gone for a moment, so not in the middle of something.
+            if self.panel().is_some() || self.game {
+                self.later(Tick::Update, LATER);
+            } else {
+                self.update();
+            }
+            return;
+        }
         if (looking || !self.quiet() && !self.game) && self.memory.tell(v) {
             let _ = store::save(&crate::update::memory_file(), &self.memory);
             if looking {

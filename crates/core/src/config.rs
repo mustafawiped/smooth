@@ -59,7 +59,7 @@ choice!(MotionStyle { Springy, Calm });
 choice!(MotionSpeed { Normal, Relaxed, Snappy });
 choice!(Clock { Auto, H24, H12 });
 choice!(Units { Celsius, Fahrenheit });
-choice!(Lang { Auto, En, Pl });
+choice!(Lang { Auto, En, Pl, Tr });
 choice!(Size { Normal, Small, Large, Larger });
 choice!(Engine { Google, DuckDuckGo, Bing, Brave });
 
@@ -153,6 +153,8 @@ pub struct General {
     pub welcomed: bool,
     /// Ask GitHub for new versions.
     pub updates: bool,
+    /// Put them in place without being asked.
+    pub install_updates: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -314,6 +316,7 @@ impl Default for General {
             week_starts_monday: true,
             welcomed: false,
             updates: true,
+            install_updates: true,
         }
     }
 }
@@ -483,6 +486,8 @@ mod tests {
     #[test]
     fn round_trip() {
         let mut c = Config::default();
+        c.general.language = Lang::Tr;
+        assert_eq!(Config::parse("[general]\nlanguage = \"tr\"").general.language, Lang::Tr);
         c.bar.icons.insert("app".into(), "C:\\x.png".into());
         c.weather.town = Some(Town { name: "Łódź".into(), region: "PL".into(), lat: 51.7, lon: 19.4 });
         c.bar.pins = Some(vec!["a".into()]);

@@ -3,6 +3,14 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.5.1
+
+### New
+
+- Smooth speaks Turkish, thanks to Arda Karataş. It follows the language of Windows, or choose it under Settings → General → Language.
+- A new picture on the desktop every day, with a subject you choose. Turn it on under Settings → Appearance → Desktop picture.
+- New versions install themselves when no panel is open and no game is running. There is a switch for it under Settings → About.
+
 ## 0.5.0
 
 ### New
